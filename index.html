@@ -180,6 +180,15 @@
       transform: scale(0.95);
     }
 
+    #pause-btn {
+      color: var(--neon-amber);
+      border-color: var(--neon-amber);
+    }
+
+    #pause-btn:hover {
+      background: rgba(255, 170, 0, 0.2);
+    }
+
     #eject-btn {
       color: #ffe066;
       border-color: var(--neon-red);
@@ -232,7 +241,7 @@
       opacity: 0.45;
     }
 
-    /* Overlays (Start & End/Eject Screens) */
+    /* Overlays (Start, Pause & End/Eject Screens) */
     .overlay {
       position: absolute;
       inset: 0;
@@ -259,6 +268,11 @@
       padding: 20px 18px;
       text-align: center;
       box-shadow: 0 0 28px rgba(0, 240, 255, 0.22);
+    }
+
+    .modal-card.pause-theme {
+      border-color: var(--neon-amber);
+      box-shadow: 0 0 28px rgba(255, 170, 0, 0.22);
     }
 
     .modal-card.eject-theme {
@@ -470,6 +484,7 @@
         <div class="sub-line">WAVE: <span id="wave-val">1</span> &nbsp; BEST: <span id="best-val">0</span></div>
       </div>
       <div id="top-hud-controls">
+        <button id="pause-btn" class="hud-btn hidden" type="button">PAUSE</button>
         <button id="eject-btn" class="hud-btn hidden" type="button">EJECT</button>
         <button id="bgm-btn" class="hud-btn" type="button">BGM: ON</button>
         <button id="sfx-btn" class="hud-btn" type="button">SFX: ON</button>
@@ -499,6 +514,21 @@
         <button id="launch-btn" class="primary-btn" type="button">LAUNCH MISSION</button>
         <div>
           <a id="start-forum-link" class="forum-link" href="https://swatkats2026.proboards.com" target="_blank" rel="noopener">RETURN TO FORUM</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div id="pause-overlay" class="overlay hidden">
+      <div class="modal-card pause-theme">
+        <h2 class="modal-title amber">MISSION PAUSED</h2>
+        <div class="modal-subtitle">TURBOKAT SYSTEMS ON STANDBY</div>
+        <div class="briefing-box">
+          Audio and lock-on timers are suspended. Resume when you're ready to re-engage.
+        </div>
+        <div class="btn-row">
+          <button id="resume-btn" class="primary-btn" type="button">RESUME</button>
+          <button id="pause-eject-btn" class="secondary-btn" type="button">EJECT</button>
         </div>
       </div>
     </div>
@@ -549,6 +579,7 @@
     const scoreVal = document.getElementById("score-val");
     const waveVal = document.getElementById("wave-val");
     const bestVal = document.getElementById("best-val");
+    const pauseBtn = document.getElementById("pause-btn");
     const ejectBtn = document.getElementById("eject-btn");
     const bgmBtn = document.getElementById("bgm-btn");
     const sfxBtn = document.getElementById("sfx-btn");
@@ -556,10 +587,13 @@
     const shieldPips = document.querySelectorAll(".shield-pip");
 
     const startOverlay = document.getElementById("start-overlay");
+    const pauseOverlay = document.getElementById("pause-overlay");
     const endOverlay = document.getElementById("end-overlay");
     const endCard = document.getElementById("end-card");
     const endTitle = document.getElementById("end-title");
     const launchBtn = document.getElementById("launch-btn");
+    const resumeBtn = document.getElementById("resume-btn");
+    const pauseEjectBtn = document.getElementById("pause-eject-btn");
     const relaunchBtn = document.getElementById("relaunch-btn");
     const exitBtn = document.getElementById("exit-btn");
 
@@ -575,7 +609,7 @@
     let width = 640;
     let height = 480;
     let dpr = 1;
-    let state = "TITLE"; // "TITLE" | "PLAYING" | "ENDED"
+    let state = "TITLE"; // "TITLE" | "PLAYING" | "PAUSED" | "ENDED"
     let score = 0;
     let wave = 1;
     let bestScore = 0;
@@ -623,8 +657,15 @@
         const AudioContextClass = window.AudioContext || window.webkitAudioContext;
         if (AudioContextClass) audioCtx = new AudioContextClass();
       }
-      if (audioCtx && audioCtx.state === "suspended") {
+      if (audioCtx && audioCtx.state === "suspended" && !document.hidden) {
         audioCtx.resume().catch(() => {});
+      }
+    }
+
+    function suspendAudio() {
+      stopBgm();
+      if (audioCtx && audioCtx.state === "running") {
+        audioCtx.suspend().catch(() => {});
       }
     }
 
@@ -633,7 +674,7 @@
     }
 
     function playTone(freq, duration, type = "square", volume = 0.08, endFreq = null) {
-      if (!audioCtx) return;
+      if (!audioCtx || document.hidden || state === "PAUSED") return;
       const now = audioCtx.currentTime;
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
@@ -651,7 +692,7 @@
     }
 
     function playNoise(duration, volume = 0.06) {
-      if (!audioCtx) return;
+      if (!audioCtx || document.hidden || state === "PAUSED") return;
       const sampleRate = audioCtx.sampleRate;
       const length = Math.floor(sampleRate * duration);
       const buffer = audioCtx.createBuffer(1, length, sampleRate);
@@ -669,7 +710,7 @@
     }
 
     function scheduleNextBgmStep() {
-      if (state !== "PLAYING" || !bgmEnabled) {
+      if (state !== "PLAYING" || !bgmEnabled || document.hidden) {
         bgmTimeoutId = null;
         return;
       }
@@ -693,9 +734,8 @@
 
     function startBgm() {
       stopBgm();
-      if (!bgmEnabled || state !== "PLAYING") return;
+      if (!bgmEnabled || state !== "PLAYING" || document.hidden) return;
       ensureAudio();
-      bgmStep = 0;
       scheduleNextBgmStep();
     }
 
@@ -929,6 +969,7 @@
     function startGame() {
       ensureAudio();
       state = "PLAYING";
+      bgmStep = 0;
       score = 0;
       wave = 1;
       shields = 3;
@@ -943,15 +984,38 @@
       showWaveBanner(1);
 
       startOverlay.classList.add("hidden");
+      pauseOverlay.classList.add("hidden");
       endOverlay.classList.add("hidden");
+      pauseBtn.classList.remove("hidden");
       ejectBtn.classList.remove("hidden");
+      pauseBtn.textContent = "PAUSE";
       startBgm();
+    }
+
+    function pauseGame() {
+      if (state !== "PLAYING") return;
+      state = "PAUSED";
+      suspendAudio();
+      pauseBtn.textContent = "RESUME";
+      pauseOverlay.classList.remove("hidden");
+    }
+
+    function resumeGame() {
+      if (state !== "PAUSED") return;
+      state = "PLAYING";
+      lastTime = 0;
+      pauseBtn.textContent = "PAUSE";
+      pauseOverlay.classList.add("hidden");
+      ensureAudio();
+      if (bgmEnabled) startBgm();
     }
 
     function endGame(reason = "EJECTED") {
       state = "ENDED";
-      stopBgm();
+      suspendAudio();
       waveBanner.classList.remove("show");
+      pauseOverlay.classList.add("hidden");
+      pauseBtn.classList.add("hidden");
       ejectBtn.classList.add("hidden");
       enemies = [];
       lasers = [];
@@ -977,13 +1041,15 @@
 
     function returnToTitle() {
       state = "TITLE";
-      stopBgm();
+      suspendAudio();
       waveBanner.classList.remove("show");
       enemies = [];
       lasers = [];
       particles = [];
       floatingTexts = [];
+      pauseBtn.classList.add("hidden");
       ejectBtn.classList.add("hidden");
+      pauseOverlay.classList.add("hidden");
       endOverlay.classList.add("hidden");
       startOverlay.classList.remove("hidden");
     }
@@ -1132,17 +1198,19 @@
       const dt = Math.min(0.05, (timestamp - lastTime) / 1000);
       lastTime = timestamp;
 
-      // Drift background stars (faster during active waves)
-      const waveDriftBoost = state === "PLAYING" ? 1 + (wave - 1) * 0.08 : 0.65;
-      for (const s of stars) {
-        s.y += s.vy * waveDriftBoost * dt;
-        s.x += s.vx * waveDriftBoost * dt;
-        if (s.y > height * 0.92) {
-          s.y = -4;
-          s.x = Math.random() * width;
+      if (state !== "PAUSED") {
+        // Drift background stars (faster during active waves)
+        const waveDriftBoost = state === "PLAYING" ? 1 + (wave - 1) * 0.08 : 0.65;
+        for (const s of stars) {
+          s.y += s.vy * waveDriftBoost * dt;
+          s.x += s.vx * waveDriftBoost * dt;
+          if (s.y > height * 0.92) {
+            s.y = -4;
+            s.x = Math.random() * width;
+          }
+          if (s.x < 0) s.x = width;
+          if (s.x > width) s.x = 0;
         }
-        if (s.x < 0) s.x = width;
-        if (s.x > width) s.x = 0;
       }
 
       if (state === "PLAYING") {
@@ -1166,7 +1234,6 @@
           }
 
           if (e.entered) {
-            // Subtle post-entry steering jitter so targets feel lively without losing heading clarity
             e.jitterTimer -= dt;
             if (e.jitterTimer <= 0) {
               const speedMag = Math.hypot(e.vx, e.vy) || 60;
@@ -1200,26 +1267,26 @@
             }
           }
         }
-      }
 
-      for (let i = lasers.length - 1; i >= 0; i--) {
-        lasers[i].life -= dt;
-        if (lasers[i].life <= 0) lasers.splice(i, 1);
-      }
+        for (let i = lasers.length - 1; i >= 0; i--) {
+          lasers[i].life -= dt;
+          if (lasers[i].life <= 0) lasers.splice(i, 1);
+        }
 
-      for (let i = particles.length - 1; i >= 0; i--) {
-        const p = particles[i];
-        p.x += p.vx * dt;
-        p.y += p.vy * dt;
-        p.life -= dt;
-        if (p.life <= 0) particles.splice(i, 1);
-      }
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.life -= dt;
+          if (p.life <= 0) particles.splice(i, 1);
+        }
 
-      for (let i = floatingTexts.length - 1; i >= 0; i--) {
-        const ft = floatingTexts[i];
-        ft.y -= 35 * dt;
-        ft.life -= dt;
-        if (ft.life <= 0) floatingTexts.splice(i, 1);
+        for (let i = floatingTexts.length - 1; i >= 0; i--) {
+          const ft = floatingTexts[i];
+          ft.y -= 35 * dt;
+          ft.life -= dt;
+          if (ft.life <= 0) floatingTexts.splice(i, 1);
+        }
       }
 
       // Clear full backing store before re-applying DPR transform
@@ -1279,12 +1346,31 @@
       if (e.code === "Space" && state === "PLAYING") {
         e.preventDefault();
         fireWeapon(pointer.x, pointer.y);
-      } else if (e.code === "Escape" && state === "PLAYING") {
-        endGame("EJECTED");
+      } else if (e.code === "KeyP" || e.code === "Escape") {
+        if (state === "PLAYING") pauseGame();
+        else if (state === "PAUSED") resumeGame();
       }
     });
 
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        if (state === "PLAYING") pauseGame();
+        else suspendAudio();
+      }
+    });
+
+    window.addEventListener("blur", () => {
+      if (state === "PLAYING") pauseGame();
+      else suspendAudio();
+    });
+
     launchBtn.addEventListener("click", startGame);
+    pauseBtn.addEventListener("click", () => {
+      if (state === "PLAYING") pauseGame();
+      else if (state === "PAUSED") resumeGame();
+    });
+    resumeBtn.addEventListener("click", resumeGame);
+    pauseEjectBtn.addEventListener("click", () => endGame("EJECTED"));
     relaunchBtn.addEventListener("click", startGame);
     exitBtn.addEventListener("click", returnToTitle);
     ejectBtn.addEventListener("click", () => endGame("EJECTED"));
@@ -1297,7 +1383,7 @@
     bgmBtn.addEventListener("click", () => {
       bgmEnabled = !bgmEnabled;
       bgmBtn.textContent = `BGM: ${bgmEnabled ? "ON" : "OFF"}`;
-      if (bgmEnabled && state === "PLAYING") startBgm();
+      if (bgmEnabled && state === "PLAYING" && !document.hidden) startBgm();
       else stopBgm();
     });
 
