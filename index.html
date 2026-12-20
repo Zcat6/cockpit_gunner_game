@@ -1003,6 +1003,10 @@
           ctx.arc(0, 0, 7, 0, Math.PI * 2);
           ctx.fill();
         } else if (e.type === "missile") {
+          const moveAngle = (Math.hypot(e.vx, e.vy) > 0.01)
+            ? Math.atan2(e.vy, e.vx)
+            : 0;
+          ctx.rotate(moveAngle);
           ctx.fillStyle = "#ffaa00";
           ctx.strokeStyle = "#fff1c2";
           ctx.lineWidth = 1.5;
@@ -1015,6 +1019,10 @@
           ctx.fill();
           ctx.stroke();
         } else {
+          const moveAngle = (Math.hypot(e.vx, e.vy) > 0.01)
+            ? Math.atan2(e.vy, e.vx) + Math.PI / 2
+            : 0;
+          ctx.rotate(moveAngle);
           ctx.fillStyle = "#ff2a55";
           ctx.strokeStyle = "#ffdd88";
           ctx.lineWidth = 2;
