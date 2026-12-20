@@ -39,6 +39,8 @@
       position: relative;
       width: 100%;
       height: 100%;
+      min-width: 0;
+      min-height: 0;
       max-width: 960px;
       max-height: 100dvh;
       background: var(--bg-dark);
@@ -49,6 +51,8 @@
     }
 
     canvas {
+      position: absolute;
+      inset: 0;
       display: block;
       width: 100%;
       height: 100%;
@@ -538,6 +542,7 @@
     const BEST_SCORE_KEY = "radical_squadron_best_score_v1";
 
     // DOM Elements
+    const gameShell = document.getElementById("game-shell");
     const canvas = document.getElementById("gameCanvas");
     const ctx = canvas.getContext("2d");
     const waveBanner = document.getElementById("wave-banner");
@@ -582,6 +587,7 @@
     let spawnTimer = 0;
     let lastTime = 0;
     let waveBannerTimer = null;
+    let syncTimers = [];
 
     let pointer = { x: 320, y: 240 };
     let stars = [];
@@ -745,16 +751,25 @@
 
     // Sizing & Scenery
     function resize() {
-      const rect = canvas.parentElement.getBoundingClientRect();
+      const rect = gameShell.getBoundingClientRect();
       width = Math.max(280, Math.floor(rect.width));
       height = Math.max(240, Math.floor(rect.height));
       dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = width * dpr;
-      canvas.height = height * dpr;
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       pointer.x = Math.min(width, Math.max(0, pointer.x || width / 2));
       pointer.y = Math.min(height, Math.max(0, pointer.y || height / 2));
       buildScenery();
+    }
+
+    function syncViewport() {
+      resize();
+      syncTimers.forEach((id) => clearTimeout(id));
+      syncTimers = [
+        setTimeout(resize, 120),
+        setTimeout(resize, 350)
+      ];
     }
 
     function buildScenery() {
@@ -827,7 +842,6 @@
         lockTime = Math.max(1.9, 3.5 - wave * 0.11);
       }
 
-      // Spawn off-screen along left, right, or top edges and steer toward interior
       const edge = Math.floor(Math.random() * 3);
       const targetX = 64 + Math.random() * Math.max(60, width - 128);
       const targetY = 84 + Math.random() * Math.max(60, height * 0.58 - 84);
@@ -1072,7 +1086,6 @@
           ctx.fill();
           ctx.stroke();
         } else {
-          // Stealth glider nose points along current heading
           ctx.rotate(e.angle + Math.PI / 2);
           ctx.fillStyle = "#ff2a55";
           ctx.strokeStyle = "#ffdd88";
@@ -1198,6 +1211,12 @@
         if (ft.life <= 0) floatingTexts.splice(i, 1);
       }
 
+      // Clear full backing store before re-applying DPR transform
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.restore();
+
       drawBackground();
 
       for (const l of lasers) {
@@ -1271,7 +1290,9 @@
       else stopBgm();
     });
 
-    window.addEventListener("resize", resize);
+    window.addEventListener("resize", syncViewport);
+    window.addEventListener("orientationchange", syncViewport);
+    window.addEventListener("pageshow", syncViewport);
     resize();
     requestAnimationFrame(loop);
   </script>
