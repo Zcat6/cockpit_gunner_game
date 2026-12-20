@@ -25,6 +25,7 @@
     html, body {
       width: 100%;
       height: 100%;
+      height: 100dvh;
       background: #03050a;
       display: flex;
       align-items: center;
@@ -39,8 +40,7 @@
       width: 100%;
       height: 100%;
       max-width: 960px;
-      max-height: 720px;
-      min-height: 460px;
+      max-height: 100dvh;
       background: var(--bg-dark);
       border: 2px solid var(--neon-cyan);
       border-radius: 12px;
@@ -81,56 +81,31 @@
       z-index: 6;
     }
 
-    /* Wave Progression Banner */
-    #wave-banner {
-      position: absolute;
-      top: 42%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      padding: 10px 26px;
-      border-radius: 8px;
-      background: rgba(5, 14, 26, 0.88);
-      border: 1.5px solid var(--neon-amber);
-      color: var(--neon-amber);
-      font-size: clamp(20px, 5vw, 32px);
-      font-weight: 900;
-      letter-spacing: 4px;
-      text-shadow: 0 0 14px rgba(255, 170, 0, 0.7);
-      box-shadow: 0 0 24px rgba(255, 170, 0, 0.25);
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.25s ease;
-      z-index: 18;
-    }
-
-    #wave-banner.show {
-      opacity: 1;
-    }
-
     /* Top Responsive HUD Bar */
     #top-hud-bar {
       position: absolute;
-      top: 10px;
-      left: 10px;
-      right: 10px;
+      top: 8px;
+      left: 8px;
+      right: 8px;
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
-      flex-wrap: wrap;
-      gap: 8px;
+      flex-wrap: nowrap;
+      gap: 6px;
       z-index: 15;
       pointer-events: none;
     }
 
     #hud-stats {
-      background: rgba(5, 14, 26, 0.78);
+      background: rgba(5, 14, 26, 0.82);
       border: 1px solid rgba(0, 240, 255, 0.45);
       border-radius: 6px;
-      padding: 6px 10px;
-      line-height: 1.35;
-      font-size: 13px;
+      padding: 5px 9px;
+      line-height: 1.3;
+      font-size: 12px;
       font-weight: bold;
       letter-spacing: 0.5px;
+      white-space: nowrap;
       box-shadow: 0 0 10px rgba(0, 240, 255, 0.12);
     }
 
@@ -140,27 +115,28 @@
 
     #hud-stats .sub-line {
       color: var(--neon-amber);
-      font-size: 12px;
+      font-size: 11px;
     }
 
     #top-hud-controls {
       display: flex;
       align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
+      gap: 5px;
+      flex-shrink: 0;
       pointer-events: auto;
     }
 
     .hud-btn {
-      background: rgba(5, 14, 26, 0.85);
+      background: rgba(5, 14, 26, 0.88);
       color: var(--neon-cyan);
       border: 1px solid var(--neon-cyan);
       border-radius: 6px;
-      padding: 6px 10px;
+      padding: 6px 9px;
       font-family: inherit;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: bold;
-      letter-spacing: 0.5px;
+      letter-spacing: 0.4px;
+      white-space: nowrap;
       cursor: pointer;
       transition: transform 0.08s ease, background 0.15s ease;
     }
@@ -176,7 +152,7 @@
     #eject-btn {
       color: #ffe066;
       border-color: var(--neon-red);
-      background: rgba(45, 10, 16, 0.88);
+      background: rgba(45, 10, 16, 0.9);
     }
 
     #eject-btn:hover {
@@ -186,7 +162,7 @@
     /* Bottom Shield Bar */
     #shield-hud {
       position: absolute;
-      bottom: 12px;
+      bottom: 10px;
       left: 50%;
       transform: translateX(-50%);
       text-align: center;
@@ -195,23 +171,23 @@
     }
 
     #shield-label {
-      font-size: 11px;
+      font-size: 10px;
       letter-spacing: 2px;
       color: var(--neon-cyan);
-      margin-bottom: 4px;
+      margin-bottom: 3px;
       font-weight: bold;
       text-shadow: 0 0 6px rgba(0, 240, 255, 0.6);
     }
 
     #shield-pips {
       display: flex;
-      gap: 8px;
+      gap: 7px;
       justify-content: center;
     }
 
     .shield-pip {
-      width: 44px;
-      height: 10px;
+      width: 42px;
+      height: 9px;
       border: 1px solid #d9faff;
       background: var(--neon-cyan);
       box-shadow: 0 0 8px rgba(0, 240, 255, 0.65);
@@ -232,10 +208,11 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 18px;
+      padding: 14px;
       background: rgba(4, 9, 18, 0.72);
       backdrop-filter: blur(4px);
       z-index: 25;
+      overflow-y: auto;
     }
 
     .hidden {
@@ -248,7 +225,7 @@
       background: var(--panel-bg);
       border: 1.5px solid var(--neon-cyan);
       border-radius: 12px;
-      padding: 24px 20px;
+      padding: 20px 18px;
       text-align: center;
       box-shadow: 0 0 28px rgba(0, 240, 255, 0.22);
     }
@@ -259,7 +236,7 @@
     }
 
     .modal-title {
-      font-size: clamp(20px, 4.5vw, 28px);
+      font-size: clamp(18px, 4.2vw, 26px);
       letter-spacing: 2px;
       color: var(--neon-cyan);
       text-shadow: 0 0 12px rgba(0, 240, 255, 0.55);
@@ -280,18 +257,18 @@
       font-size: 11px;
       letter-spacing: 2.2px;
       color: var(--neon-amber);
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
 
     .briefing-box {
       background: rgba(0, 240, 255, 0.05);
       border: 1px solid rgba(0, 240, 255, 0.28);
       border-radius: 8px;
-      padding: 12px;
+      padding: 11px;
       font-size: 12px;
-      line-height: 1.55;
+      line-height: 1.5;
       color: #d8f3ff;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
     }
 
     .briefing-box .danger {
@@ -302,12 +279,12 @@
     .stats-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 12px;
+      gap: 10px;
       background: rgba(255, 170, 0, 0.05);
       border: 1px solid rgba(255, 170, 0, 0.35);
       border-radius: 8px;
-      padding: 14px;
-      margin-bottom: 18px;
+      padding: 12px;
+      margin-bottom: 16px;
     }
 
     .stat-label {
@@ -318,7 +295,7 @@
     }
 
     .stat-value {
-      font-size: 18px;
+      font-size: 17px;
       font-weight: bold;
       color: #ffffff;
     }
@@ -335,9 +312,9 @@
       color: #03131d;
       border: none;
       border-radius: 8px;
-      padding: 12px 24px;
+      padding: 11px 22px;
       font-family: inherit;
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 900;
       letter-spacing: 1.5px;
       cursor: pointer;
@@ -358,9 +335,9 @@
       color: #e6f7ff;
       border: 1px solid rgba(0, 240, 255, 0.45);
       border-radius: 8px;
-      padding: 12px 20px;
+      padding: 11px 18px;
       font-family: inherit;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: bold;
       letter-spacing: 1.2px;
       cursor: pointer;
@@ -373,7 +350,7 @@
 
     .forum-link {
       display: inline-block;
-      margin-top: 14px;
+      margin-top: 12px;
       font-size: 11px;
       letter-spacing: 1.2px;
       color: rgba(0, 240, 255, 0.78);
@@ -389,19 +366,56 @@
 
     @media (max-width: 480px) {
       #hud-stats {
-        font-size: 11px;
-        padding: 5px 8px;
+        font-size: 10px;
+        padding: 4px 7px;
       }
       #hud-stats .sub-line {
-        font-size: 10px;
+        font-size: 9px;
       }
       .hud-btn {
-        font-size: 10px;
-        padding: 5px 8px;
+        font-size: 9px;
+        padding: 5px 6px;
       }
       .shield-pip {
-        width: 34px;
+        width: 32px;
         height: 8px;
+      }
+    }
+
+    @media (orientation: landscape) and (max-height: 520px) {
+      #game-shell {
+        border-radius: 0;
+        border-width: 1px;
+      }
+      #top-hud-bar {
+        top: 6px;
+        left: 8px;
+        right: 8px;
+      }
+      #hud-stats {
+        padding: 3px 7px;
+        font-size: 10px;
+      }
+      #hud-stats .sub-line {
+        font-size: 9px;
+      }
+      .hud-btn {
+        padding: 4px 7px;
+        font-size: 9px;
+      }
+      #shield-hud {
+        bottom: 6px;
+      }
+      .shield-pip {
+        width: 30px;
+        height: 6px;
+      }
+      .modal-card {
+        padding: 14px 16px;
+      }
+      .briefing-box, .stats-grid {
+        margin-bottom: 10px;
+        padding: 8px;
       }
     }
   </style>
@@ -411,7 +425,6 @@
     <canvas id="gameCanvas"></canvas>
     <div id="crt-scanlines"></div>
     <div id="damage-flash"></div>
-    <div id="wave-banner">WAVE 1</div>
 
     <!-- Top HUD -->
     <div id="top-hud-bar">
@@ -494,8 +507,6 @@
     // DOM Elements
     const canvas = document.getElementById("gameCanvas");
     const ctx = canvas.getContext("2d");
-    const topHudBar = document.getElementById("top-hud-bar");
-    const waveBanner = document.getElementById("wave-banner");
     const scoreVal = document.getElementById("score-val");
     const waveVal = document.getElementById("wave-val");
     const bestVal = document.getElementById("best-val");
@@ -525,7 +536,6 @@
     let width = 640;
     let height = 480;
     let dpr = 1;
-    let hudSafeTop = 88;
     let state = "TITLE"; // "TITLE" | "PLAYING" | "ENDED"
     let score = 0;
     let wave = 1;
@@ -537,7 +547,6 @@
     let bgmEnabled = true;
     let spawnTimer = 0;
     let lastTime = 0;
-    let waveBannerTimer = null;
 
     let pointer = { x: 320, y: 240 };
     let stars = [];
@@ -685,36 +694,37 @@
     // Sizing & Scenery
     function resize() {
       const rect = canvas.parentElement.getBoundingClientRect();
-      width = Math.max(300, Math.floor(rect.width));
-      height = Math.max(360, Math.floor(rect.height));
+      width = Math.max(280, Math.floor(rect.width));
+      height = Math.max(240, Math.floor(rect.height));
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = width * dpr;
       canvas.height = height * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-      const hudRect = topHudBar.getBoundingClientRect();
-      hudSafeTop = Math.max(76, Math.ceil(hudRect.bottom - rect.top) + 28);
-
       pointer.x = Math.min(width, Math.max(0, pointer.x || width / 2));
       pointer.y = Math.min(height, Math.max(0, pointer.y || height / 2));
       buildScenery();
     }
 
     function buildScenery() {
-      stars = Array.from({ length: 65 }, () => ({
-        x: Math.random() * width,
-        y: Math.random() * (height * 0.8),
-        r: Math.random() * 1.6 + 0.5,
-        a: Math.random() * 0.65 + 0.25
-      }));
+      stars = Array.from({ length: 70 }, () => {
+        const depth = Math.random() * 0.8 + 0.25;
+        return {
+          x: Math.random() * width,
+          y: Math.random() * (height * 0.85),
+          r: depth * 1.8 + 0.5,
+          a: depth * 0.65 + 0.2,
+          vy: depth * 28 + 8,
+          vx: (Math.random() - 0.5) * 6
+        };
+      });
 
       skyline = [];
       let bx = 0;
       while (bx < width) {
         const bw = Math.floor(Math.random() * 44) + 30;
-        const bh = Math.floor(Math.random() * 70) + 45;
+        const bh = Math.floor(Math.random() * 64) + 36;
         const windows = [];
-        for (let wy = 10; wy < bh - 12; wy += 14) {
+        for (let wy = 9; wy < bh - 10; wy += 13) {
           for (let wx = 7; wx < bw - 10; wx += 11) {
             if (Math.random() > 0.45) {
               windows.push({
@@ -730,15 +740,6 @@
       }
     }
 
-    function showWavePopup(waveNum) {
-      waveBanner.textContent = `WAVE ${waveNum}`;
-      waveBanner.classList.add("show");
-      if (waveBannerTimer) clearTimeout(waveBannerTimer);
-      waveBannerTimer = setTimeout(() => {
-        waveBanner.classList.remove("show");
-      }, 1300);
-    }
-
     function updateHud() {
       scoreVal.textContent = score.toLocaleString();
       waveVal.textContent = wave;
@@ -752,57 +753,43 @@
       });
     }
 
-    function randomVelocity(speed) {
-      const angle = Math.random() * Math.PI * 2;
-      return {
-        vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed * 0.72
-      };
-    }
-
     function spawnEnemy() {
       const roll = Math.random();
       let type = "hex";
       let pts = 100;
       let r = 24;
-      let baseSpeed = 95 + wave * 24;
+      let speed = 0.35 + wave * 0.08;
       let lockTime = Math.max(1.8, 3.6 - wave * 0.14);
 
       if (roll > 0.82 && wave >= 2) {
         type = "glider";
         pts = 500;
         r = 22;
-        baseSpeed = 145 + wave * 30;
+        speed = 0.9 + wave * 0.12;
         lockTime = Math.max(1.5, 2.9 - wave * 0.11);
       } else if (roll > 0.5) {
         type = "missile";
         pts = 200;
         r = 20;
-        baseSpeed = 120 + wave * 26;
+        speed = 0.65 + wave * 0.1;
         lockTime = Math.max(1.6, 3.1 - wave * 0.12);
       }
 
-      const fromLeft = Math.random() < 0.5;
-      const minY = hudSafeTop + r + 8;
-      const maxY = Math.max(minY + 40, height * 0.68);
-      const y = minY + Math.random() * (maxY - minY);
-      const entrySpeed = baseSpeed * 1.15;
+      const margin = 48;
+      const x = margin + Math.random() * Math.max(40, width - margin * 2);
+      const y = 74 + Math.random() * Math.max(50, height * 0.55 - 74);
+      const angle = Math.random() * Math.PI * 2;
 
       enemies.push({
         type,
         pts,
         r,
-        x: fromLeft ? -r - 12 : width + r + 12,
+        x,
         y,
-        vx: fromLeft ? entrySpeed : -entrySpeed,
-        vy: 0,
-        speed: baseSpeed,
-        entering: true,
-        passes: 0,
-        canLock: wave >= 3,
+        vx: Math.cos(angle) * speed * 60,
+        vy: Math.sin(angle) * speed * 40,
         lock: 0,
-        lockTime,
-        steerTimer: 0.9 + Math.random() * 1.1
+        lockTime
       });
     }
 
@@ -843,12 +830,8 @@
           floatingTexts.push({ x: e.x, y: e.y - 10, text: `+${e.pts}`, life: 0.7 });
           sfxHit(e.type === "glider");
           enemies.splice(i, 1);
-
           const nextWave = Math.floor(score / 1200) + 1;
-          if (nextWave > wave) {
-            wave = nextWave;
-            showWavePopup(wave);
-          }
+          if (nextWave > wave) wave = nextWave;
           updateHud();
           break;
         }
@@ -858,7 +841,6 @@
 
     function startGame() {
       ensureAudio();
-      resize();
       state = "PLAYING";
       score = 0;
       wave = 1;
@@ -869,9 +851,8 @@
       lasers = [];
       particles = [];
       floatingTexts = [];
-      spawnTimer = 0.35;
+      spawnTimer = 0.4;
       updateHud();
-      showWavePopup(1);
 
       startOverlay.classList.add("hidden");
       endOverlay.classList.add("hidden");
@@ -971,14 +952,11 @@
       for (const e of enemies) {
         const pct = Math.min(1, e.lock / e.lockTime);
 
-        // Lock-on ring only draws once active
-        if (e.canLock && pct > 0.02) {
-          ctx.strokeStyle = pct > 0.65 ? "#ff2a55" : "rgba(255, 42, 85, 0.65)";
-          ctx.lineWidth = 2.5;
-          ctx.beginPath();
-          ctx.arc(e.x, e.y, e.r + 12 - pct * 6, -Math.PI / 2, -Math.PI / 2 + pct * Math.PI * 2);
-          ctx.stroke();
-        }
+        ctx.strokeStyle = pct > 0.65 ? "#ff2a55" : "rgba(255, 42, 85, 0.65)";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(e.x, e.y, e.r + 12 - pct * 6, -Math.PI / 2, -Math.PI / 2 + pct * Math.PI * 2);
+        ctx.stroke();
 
         ctx.save();
         ctx.translate(e.x, e.y);
@@ -1003,10 +981,6 @@
           ctx.arc(0, 0, 7, 0, Math.PI * 2);
           ctx.fill();
         } else if (e.type === "missile") {
-          const moveAngle = (Math.hypot(e.vx, e.vy) > 0.01)
-            ? Math.atan2(e.vy, e.vx)
-            : 0;
-          ctx.rotate(moveAngle);
           ctx.fillStyle = "#ffaa00";
           ctx.strokeStyle = "#fff1c2";
           ctx.lineWidth = 1.5;
@@ -1019,10 +993,6 @@
           ctx.fill();
           ctx.stroke();
         } else {
-          const moveAngle = (Math.hypot(e.vx, e.vy) > 0.01)
-            ? Math.atan2(e.vy, e.vx) + Math.PI / 2
-            : 0;
-          ctx.rotate(moveAngle);
           ctx.fillStyle = "#ff2a55";
           ctx.strokeStyle = "#ffdd88";
           ctx.lineWidth = 2;
@@ -1070,66 +1040,34 @@
       const dt = Math.min(0.05, (timestamp - lastTime) / 1000);
       lastTime = timestamp;
 
+      // Drift background stars (faster during active waves)
+      const waveDriftBoost = state === "PLAYING" ? 1 + (wave - 1) * 0.08 : 0.65;
+      for (const s of stars) {
+        s.y += s.vy * waveDriftBoost * dt;
+        s.x += s.vx * waveDriftBoost * dt;
+        if (s.y > height * 0.92) {
+          s.y = -4;
+          s.x = Math.random() * width;
+        }
+        if (s.x < 0) s.x = width;
+        if (s.x > width) s.x = 0;
+      }
+
       if (state === "PLAYING") {
         spawnTimer -= dt;
         const maxEnemies = Math.min(7, 2 + Math.floor(wave * 0.7));
         if (spawnTimer <= 0 && enemies.length < maxEnemies) {
           spawnEnemy();
-          spawnTimer = Math.max(0.5, 1.5 - wave * 0.08);
+          spawnTimer = Math.max(0.55, 1.55 - wave * 0.08);
         }
-
-        const topLimit = hudSafeTop + 14;
-        const bottomLimit = height * 0.74;
 
         for (let i = enemies.length - 1; i >= 0; i--) {
           const e = enemies[i];
           e.x += e.vx * dt;
           e.y += e.vy * dt;
-
-          // Clamp away from HUD buttons even if resized mid-wave
-          if (e.y < topLimit) {
-            e.y = topLimit;
-            e.vy = Math.abs(e.vy || e.speed * 0.4);
-          } else if (e.y > bottomLimit) {
-            e.y = bottomLimit;
-            e.vy = -Math.abs(e.vy || e.speed * 0.4);
-          }
-
-          if (e.entering) {
-            // Fly in from left or right edge before switching to random-direction flight
-            if (e.x >= e.r + 24 && e.x <= width - e.r - 24) {
-              e.entering = false;
-              e.passes++;
-              const v = randomVelocity(e.speed);
-              e.vx = v.vx;
-              e.vy = v.vy;
-              if (e.passes >= 1) e.canLock = true;
-            }
-          } else {
-            e.steerTimer -= dt;
-            if (e.steerTimer <= 0) {
-              const v = randomVelocity(e.speed);
-              e.vx = v.vx;
-              e.vy = v.vy;
-              e.steerTimer = 0.8 + Math.random() * 1.2;
-            }
-
-            if (e.x < e.r + 18) {
-              e.x = e.r + 18;
-              e.vx = Math.abs(e.vx);
-              e.passes++;
-              e.canLock = true;
-            } else if (e.x > width - e.r - 18) {
-              e.x = width - e.r - 18;
-              e.vx = -Math.abs(e.vx);
-              e.passes++;
-              e.canLock = true;
-            }
-
-            if (e.canLock) {
-              e.lock += dt;
-            }
-          }
+          if (e.x < 36 || e.x > width - 36) e.vx *= -1;
+          if (e.y < 68 || e.y > height * 0.72) e.vy *= -1;
+          e.lock += dt;
 
           if (e.lock >= e.lockTime) {
             enemies.splice(i, 1);
@@ -1201,7 +1139,6 @@
       requestAnimationFrame(loop);
     }
 
-    // Event Listeners
     function updatePointer(clientX, clientY) {
       const rect = canvas.getBoundingClientRect();
       pointer.x = Math.min(width, Math.max(0, clientX - rect.left));
@@ -1238,14 +1175,6 @@
       bgmBtn.textContent = `BGM: ${bgmEnabled ? "ON" : "OFF"}`;
       if (bgmEnabled && state === "PLAYING") startBgm();
       else stopBgm();
-    });
-
-    document.addEventListener("visibilitychange", () => {
-      if (document.hidden) {
-        stopBgm();
-      } else if (bgmEnabled && state === "PLAYING") {
-        startBgm();
-      }
     });
 
     window.addEventListener("resize", resize);
