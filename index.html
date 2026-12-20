@@ -85,26 +85,26 @@
       z-index: 6;
     }
 
-    /* Wave Pop-Up Banner */
+    /* Compact Wave Pop-Up Banner */
     #wave-banner {
       position: absolute;
-      top: 22%;
+      top: 17%;
       left: 50%;
-      transform: translate(-50%, -50%) scale(0.92);
-      padding: 8px 22px;
-      border: 1.5px solid var(--neon-amber);
-      border-radius: 8px;
-      background: rgba(7, 15, 28, 0.86);
+      transform: translate(-50%, -50%) scale(0.95);
+      padding: 4px 14px;
+      border: 1px solid rgba(255, 170, 0, 0.85);
+      border-radius: 6px;
+      background: rgba(7, 15, 28, 0.78);
       color: var(--neon-amber);
-      font-size: clamp(18px, 4vw, 28px);
-      font-weight: 900;
-      letter-spacing: 4px;
-      text-shadow: 0 0 14px rgba(255, 170, 0, 0.75);
-      box-shadow: 0 0 20px rgba(255, 170, 0, 0.25);
+      font-size: clamp(13px, 2.6vw, 18px);
+      font-weight: 800;
+      letter-spacing: 3px;
+      text-shadow: 0 0 8px rgba(255, 170, 0, 0.55);
+      box-shadow: 0 0 12px rgba(255, 170, 0, 0.18);
       opacity: 0;
       pointer-events: none;
       z-index: 18;
-      transition: opacity 0.22s ease, transform 0.22s ease;
+      transition: opacity 0.16s ease, transform 0.16s ease;
     }
 
     #wave-banner.show {
@@ -435,9 +435,9 @@
         font-size: 9px;
       }
       #wave-banner {
-        top: 26%;
-        font-size: 18px;
-        padding: 5px 14px;
+        top: 19%;
+        font-size: 12px;
+        padding: 3px 10px;
       }
       #shield-hud {
         bottom: 6px;
@@ -735,9 +735,9 @@
     function sfxWaveUp() {
       if (!sfxEnabled) return;
       ensureAudio();
-      playTone(523.25, 0.09, "square", 0.055);
-      setTimeout(() => playTone(659.25, 0.09, "square", 0.055), 85);
-      setTimeout(() => playTone(783.99, 0.16, "square", 0.06), 170);
+      playTone(523.25, 0.07, "square", 0.045);
+      setTimeout(() => playTone(659.25, 0.07, "square", 0.045), 70);
+      setTimeout(() => playTone(783.99, 0.12, "square", 0.05), 140);
     }
 
     function showWaveBanner(waveNum) {
@@ -746,7 +746,11 @@
       if (waveBannerTimer) clearTimeout(waveBannerTimer);
       waveBannerTimer = setTimeout(() => {
         waveBanner.classList.remove("show");
-      }, 1500);
+      }, 900);
+    }
+
+    function getTopSafeY() {
+      return Math.max(82, height * 0.15);
     }
 
     // Sizing & Scenery
@@ -842,19 +846,12 @@
         lockTime = Math.max(1.9, 3.5 - wave * 0.11);
       }
 
-      const edge = Math.floor(Math.random() * 3);
-      const targetX = 64 + Math.random() * Math.max(60, width - 128);
-      const targetY = 84 + Math.random() * Math.max(60, height * 0.58 - 84);
-      let x = targetX;
-      let y = -36;
-
-      if (edge === 0) {
-        x = -36;
-        y = 70 + Math.random() * Math.max(40, height * 0.62 - 70);
-      } else if (edge === 1) {
-        x = width + 36;
-        y = 70 + Math.random() * Math.max(40, height * 0.62 - 70);
-      }
+      const topSafeY = getTopSafeY();
+      const fromLeft = Math.random() < 0.5;
+      const x = fromLeft ? -36 : width + 36;
+      const y = topSafeY + 12 + Math.random() * Math.max(36, height * 0.52 - topSafeY);
+      const targetX = 72 + Math.random() * Math.max(60, width - 144);
+      const targetY = topSafeY + 18 + Math.random() * Math.max(40, height * 0.55 - topSafeY);
 
       const dx = targetX - x;
       const dy = targetY - y;
@@ -872,6 +869,7 @@
         vy,
         angle: Math.atan2(vy, vx),
         entered: false,
+        jitterTimer: 0.55 + Math.random() * 0.75,
         lock: 0,
         lockTime
       });
@@ -1155,22 +1153,35 @@
           spawnTimer = Math.max(0.55, 1.55 - wave * 0.08);
         }
 
+        const topSafeY = getTopSafeY();
         for (let i = enemies.length - 1; i >= 0; i--) {
           const e = enemies[i];
           e.x += e.vx * dt;
           e.y += e.vy * dt;
 
           const insideX = e.x >= 36 && e.x <= width - 36;
-          const insideY = e.y >= 68 && e.y <= height * 0.72;
+          const insideY = e.y >= topSafeY && e.y <= height * 0.72;
           if (!e.entered && insideX && insideY) {
             e.entered = true;
           }
 
           if (e.entered) {
+            // Subtle post-entry steering jitter so targets feel lively without losing heading clarity
+            e.jitterTimer -= dt;
+            if (e.jitterTimer <= 0) {
+              const speedMag = Math.hypot(e.vx, e.vy) || 60;
+              const deltaAngle = (Math.random() - 0.5) * (e.type === "glider" ? 0.75 : 0.45);
+              const nextAngle = Math.atan2(e.vy, e.vx) + deltaAngle;
+              e.vx = Math.cos(nextAngle) * speedMag;
+              e.vy = Math.sin(nextAngle) * speedMag;
+              e.angle = nextAngle;
+              e.jitterTimer = 0.5 + Math.random() * 0.85;
+            }
+
             let bounced = false;
             if (e.x < 36) { e.x = 36; e.vx = Math.abs(e.vx); bounced = true; }
             else if (e.x > width - 36) { e.x = width - 36; e.vx = -Math.abs(e.vx); bounced = true; }
-            if (e.y < 68) { e.y = 68; e.vy = Math.abs(e.vy); bounced = true; }
+            if (e.y < topSafeY) { e.y = topSafeY; e.vy = Math.abs(e.vy); bounced = true; }
             else if (e.y > height * 0.72) { e.y = height * 0.72; e.vy = -Math.abs(e.vy); bounced = true; }
             if (bounced) e.angle = Math.atan2(e.vy, e.vx);
             e.lock += dt;
