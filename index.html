@@ -81,6 +81,32 @@
       z-index: 6;
     }
 
+    /* Wave Progression Banner */
+    #wave-banner {
+      position: absolute;
+      top: 42%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      padding: 10px 26px;
+      border-radius: 8px;
+      background: rgba(5, 14, 26, 0.88);
+      border: 1.5px solid var(--neon-amber);
+      color: var(--neon-amber);
+      font-size: clamp(20px, 5vw, 32px);
+      font-weight: 900;
+      letter-spacing: 4px;
+      text-shadow: 0 0 14px rgba(255, 170, 0, 0.7);
+      box-shadow: 0 0 24px rgba(255, 170, 0, 0.25);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+      z-index: 18;
+    }
+
+    #wave-banner.show {
+      opacity: 1;
+    }
+
     /* Top Responsive HUD Bar */
     #top-hud-bar {
       position: absolute;
@@ -385,6 +411,7 @@
     <canvas id="gameCanvas"></canvas>
     <div id="crt-scanlines"></div>
     <div id="damage-flash"></div>
+    <div id="wave-banner">WAVE 1</div>
 
     <!-- Top HUD -->
     <div id="top-hud-bar">
@@ -467,6 +494,8 @@
     // DOM Elements
     const canvas = document.getElementById("gameCanvas");
     const ctx = canvas.getContext("2d");
+    const topHudBar = document.getElementById("top-hud-bar");
+    const waveBanner = document.getElementById("wave-banner");
     const scoreVal = document.getElementById("score-val");
     const waveVal = document.getElementById("wave-val");
     const bestVal = document.getElementById("best-val");
@@ -496,6 +525,7 @@
     let width = 640;
     let height = 480;
     let dpr = 1;
+    let hudSafeTop = 88;
     let state = "TITLE"; // "TITLE" | "PLAYING" | "ENDED"
     let score = 0;
     let wave = 1;
@@ -507,6 +537,7 @@
     let bgmEnabled = true;
     let spawnTimer = 0;
     let lastTime = 0;
+    let waveBannerTimer = null;
 
     let pointer = { x: 320, y: 240 };
     let stars = [];
@@ -548,7 +579,6 @@
     }
 
     function getBgmStepInterval() {
-      // Smooth dynamic tempo curve: 180ms on Wave 1, -6ms/wave, crisp 110ms floor
       return Math.max(110, 180 - (wave - 1) * 6);
     }
 
@@ -597,15 +627,10 @@
       const noteSec = stepMs / 1000;
       const idx = bgmStep % BASS_LINE.length;
 
-      // Bassline
       playTone(BASS_LINE[idx], noteSec * 0.85, "sawtooth", 0.032);
-
-      // Lead Melody
       if (LEAD_LINE[idx] > 0) {
         playTone(LEAD_LINE[idx], noteSec * 0.72, "square", 0.028);
       }
-
-      // Kick on 0, 4, 8, 12; hi-hat tick on odd steps
       if (idx % 4 === 0) {
         playTone(130, 0.09, "sine", 0.065, 38);
       } else if (idx % 2 === 1) {
@@ -666,6 +691,10 @@
       canvas.width = width * dpr;
       canvas.height = height * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const hudRect = topHudBar.getBoundingClientRect();
+      hudSafeTop = Math.max(76, Math.ceil(hudRect.bottom - rect.top) + 28);
+
       pointer.x = Math.min(width, Math.max(0, pointer.x || width / 2));
       pointer.y = Math.min(height, Math.max(0, pointer.y || height / 2));
       buildScenery();
@@ -701,6 +730,15 @@
       }
     }
 
+    function showWavePopup(waveNum) {
+      waveBanner.textContent = `WAVE ${waveNum}`;
+      waveBanner.classList.add("show");
+      if (waveBannerTimer) clearTimeout(waveBannerTimer);
+      waveBannerTimer = setTimeout(() => {
+        waveBanner.classList.remove("show");
+      }, 1300);
+    }
+
     function updateHud() {
       scoreVal.textContent = score.toLocaleString();
       waveVal.textContent = wave;
@@ -714,43 +752,57 @@
       });
     }
 
+    function randomVelocity(speed) {
+      const angle = Math.random() * Math.PI * 2;
+      return {
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed * 0.72
+      };
+    }
+
     function spawnEnemy() {
       const roll = Math.random();
       let type = "hex";
       let pts = 100;
       let r = 24;
-      let speed = 0.35 + wave * 0.08;
+      let baseSpeed = 95 + wave * 24;
       let lockTime = Math.max(1.8, 3.6 - wave * 0.14);
 
       if (roll > 0.82 && wave >= 2) {
         type = "glider";
         pts = 500;
         r = 22;
-        speed = 0.9 + wave * 0.12;
+        baseSpeed = 145 + wave * 30;
         lockTime = Math.max(1.5, 2.9 - wave * 0.11);
       } else if (roll > 0.5) {
         type = "missile";
         pts = 200;
         r = 20;
-        speed = 0.65 + wave * 0.1;
+        baseSpeed = 120 + wave * 26;
         lockTime = Math.max(1.6, 3.1 - wave * 0.12);
       }
 
-      const margin = 48;
-      const x = margin + Math.random() * Math.max(40, width - margin * 2);
-      const y = 74 + Math.random() * Math.max(60, height * 0.55 - 74);
-      const angle = Math.random() * Math.PI * 2;
+      const fromLeft = Math.random() < 0.5;
+      const minY = hudSafeTop + r + 8;
+      const maxY = Math.max(minY + 40, height * 0.68);
+      const y = minY + Math.random() * (maxY - minY);
+      const entrySpeed = baseSpeed * 1.15;
 
       enemies.push({
         type,
         pts,
         r,
-        x,
+        x: fromLeft ? -r - 12 : width + r + 12,
         y,
-        vx: Math.cos(angle) * speed * 60,
-        vy: Math.sin(angle) * speed * 40,
+        vx: fromLeft ? entrySpeed : -entrySpeed,
+        vy: 0,
+        speed: baseSpeed,
+        entering: true,
+        passes: 0,
+        canLock: wave >= 3,
         lock: 0,
-        lockTime
+        lockTime,
+        steerTimer: 0.9 + Math.random() * 1.1
       });
     }
 
@@ -776,7 +828,6 @@
       shotsFired++;
       sfxLaser();
 
-      // Twin plasma bolts from cockpit corners
       lasers.push({ x1: 24, y1: height - 10, x2: tx, y2: ty, life: 0.14 });
       lasers.push({ x1: width - 24, y1: height - 10, x2: tx, y2: ty, life: 0.14 });
 
@@ -792,8 +843,12 @@
           floatingTexts.push({ x: e.x, y: e.y - 10, text: `+${e.pts}`, life: 0.7 });
           sfxHit(e.type === "glider");
           enemies.splice(i, 1);
+
           const nextWave = Math.floor(score / 1200) + 1;
-          if (nextWave > wave) wave = nextWave;
+          if (nextWave > wave) {
+            wave = nextWave;
+            showWavePopup(wave);
+          }
           updateHud();
           break;
         }
@@ -803,6 +858,7 @@
 
     function startGame() {
       ensureAudio();
+      resize();
       state = "PLAYING";
       score = 0;
       wave = 1;
@@ -813,8 +869,9 @@
       lasers = [];
       particles = [];
       floatingTexts = [];
-      spawnTimer = 0.4;
+      spawnTimer = 0.35;
       updateHud();
+      showWavePopup(1);
 
       startOverlay.classList.add("hidden");
       endOverlay.classList.add("hidden");
@@ -861,14 +918,12 @@
     }
 
     function drawBackground() {
-      // Deep sky gradient
       const g = ctx.createLinearGradient(0, 0, 0, height);
       g.addColorStop(0, "#050914");
       g.addColorStop(1, "#0b1a2e");
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, width, height);
 
-      // Stars
       for (const s of stars) {
         ctx.fillStyle = `rgba(210, 245, 255, ${s.a})`;
         ctx.beginPath();
@@ -876,7 +931,6 @@
         ctx.fill();
       }
 
-      // Faint radar rings
       const cx = width / 2;
       const cy = height * 0.48;
       ctx.strokeStyle = "rgba(0, 240, 255, 0.14)";
@@ -887,7 +941,6 @@
         ctx.stroke();
       });
 
-      // Megakat City skyline silhouette
       for (const b of skyline) {
         const by = height - b.h;
         ctx.fillStyle = "#081220";
@@ -900,7 +953,6 @@
         ctx.globalAlpha = 1;
       }
 
-      // Cockpit diagonal canopy struts
       ctx.strokeStyle = "rgba(0, 240, 255, 0.38)";
       ctx.lineWidth = 3;
       ctx.beginPath();
@@ -919,14 +971,15 @@
       for (const e of enemies) {
         const pct = Math.min(1, e.lock / e.lockTime);
 
-        // Lock-on ring
-        ctx.strokeStyle = pct > 0.65 ? "#ff2a55" : "rgba(255, 42, 85, 0.65)";
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.arc(e.x, e.y, e.r + 12 - pct * 6, -Math.PI / 2, -Math.PI / 2 + pct * Math.PI * 2);
-        ctx.stroke();
+        // Lock-on ring only draws once active
+        if (e.canLock && pct > 0.02) {
+          ctx.strokeStyle = pct > 0.65 ? "#ff2a55" : "rgba(255, 42, 85, 0.65)";
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(e.x, e.y, e.r + 12 - pct * 6, -Math.PI / 2, -Math.PI / 2 + pct * Math.PI * 2);
+          ctx.stroke();
+        }
 
-        // Enemy body
         ctx.save();
         ctx.translate(e.x, e.y);
         if (e.type === "hex") {
@@ -962,7 +1015,6 @@
           ctx.fill();
           ctx.stroke();
         } else {
-          // Stealth glider
           ctx.fillStyle = "#ff2a55";
           ctx.strokeStyle = "#ffdd88";
           ctx.lineWidth = 2;
@@ -1010,22 +1062,66 @@
       const dt = Math.min(0.05, (timestamp - lastTime) / 1000);
       lastTime = timestamp;
 
-      // Update
       if (state === "PLAYING") {
         spawnTimer -= dt;
         const maxEnemies = Math.min(7, 2 + Math.floor(wave * 0.7));
         if (spawnTimer <= 0 && enemies.length < maxEnemies) {
           spawnEnemy();
-          spawnTimer = Math.max(0.55, 1.55 - wave * 0.08);
+          spawnTimer = Math.max(0.5, 1.5 - wave * 0.08);
         }
+
+        const topLimit = hudSafeTop + 14;
+        const bottomLimit = height * 0.74;
 
         for (let i = enemies.length - 1; i >= 0; i--) {
           const e = enemies[i];
           e.x += e.vx * dt;
           e.y += e.vy * dt;
-          if (e.x < 36 || e.x > width - 36) e.vx *= -1;
-          if (e.y < 68 || e.y > height * 0.72) e.vy *= -1;
-          e.lock += dt;
+
+          // Clamp away from HUD buttons even if resized mid-wave
+          if (e.y < topLimit) {
+            e.y = topLimit;
+            e.vy = Math.abs(e.vy || e.speed * 0.4);
+          } else if (e.y > bottomLimit) {
+            e.y = bottomLimit;
+            e.vy = -Math.abs(e.vy || e.speed * 0.4);
+          }
+
+          if (e.entering) {
+            // Fly in from left or right edge before switching to random-direction flight
+            if (e.x >= e.r + 24 && e.x <= width - e.r - 24) {
+              e.entering = false;
+              e.passes++;
+              const v = randomVelocity(e.speed);
+              e.vx = v.vx;
+              e.vy = v.vy;
+              if (e.passes >= 1) e.canLock = true;
+            }
+          } else {
+            e.steerTimer -= dt;
+            if (e.steerTimer <= 0) {
+              const v = randomVelocity(e.speed);
+              e.vx = v.vx;
+              e.vy = v.vy;
+              e.steerTimer = 0.8 + Math.random() * 1.2;
+            }
+
+            if (e.x < e.r + 18) {
+              e.x = e.r + 18;
+              e.vx = Math.abs(e.vx);
+              e.passes++;
+              e.canLock = true;
+            } else if (e.x > width - e.r - 18) {
+              e.x = width - e.r - 18;
+              e.vx = -Math.abs(e.vx);
+              e.passes++;
+              e.canLock = true;
+            }
+
+            if (e.canLock) {
+              e.lock += dt;
+            }
+          }
 
           if (e.lock >= e.lockTime) {
             enemies.splice(i, 1);
@@ -1062,7 +1158,6 @@
         if (ft.life <= 0) floatingTexts.splice(i, 1);
       }
 
-      // Render
       drawBackground();
 
       for (const l of lasers) {
